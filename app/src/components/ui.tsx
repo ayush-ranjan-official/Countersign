@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatUnits, type Address } from "viem";
 import { useAccount } from "wagmi";
 import { addrUrl, CHAIN_ID, txUrl } from "../lib/config";
-import { connectNativeQorex, qorexAccount, qorexNative, type QorexAccount } from "../lib/qorex";
+import { connectNativeQorex, isQorexConnector, qorexAccount, qorexNative, type QorexAccount } from "../lib/qorex";
 import type { TxState } from "../lib/tx";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,8 @@ const nativeQorexKey = ["qorex-native"] as const;
 /** The active QoreX account, read after an EVM connection or an explicit native connection. */
 export function useQorex() {
   const { address, chainId, connector, isConnected } = useAccount();
-  const connectedAddress = isConnected && connector?.id === "qorex" && chainId === CHAIN_ID ? address : undefined;
+  const connectedQorex = isConnected && isQorexConnector(connector);
+  const connectedAddress = connectedQorex && chainId === CHAIN_ID ? address : undefined;
   const evm = useQuery({
     queryKey: ["qorex", connectedAddress],
     enabled: !!connectedAddress,
@@ -23,7 +24,7 @@ export function useQorex() {
     queryFn: () => connectedAddress ? qorexAccount(connectedAddress) : null,
   });
   const native = useQuery<QorexAccount | null>({ queryKey: nativeQorexKey, enabled: false });
-  return { data: connectedAddress ? evm.data : native.data, isFetching: evm.isFetching };
+  return { data: connectedQorex ? evm.data : native.data, isFetching: evm.isFetching, refetch: evm.refetch };
 }
 
 export function NativeWalletConnect() {
@@ -52,7 +53,7 @@ export function NativeWalletConnect() {
     return () => window.removeEventListener("qorex_keystorechange", onChange);
   }, [client]);
 
-  if (!qorexNative() || isConnecting || isReconnecting || (isConnected && connector?.id === "qorex")) return null;
+  if (!qorexNative() || isConnecting || isReconnecting || (isConnected && isQorexConnector(connector))) return null;
   return (
     <div className="copy-control">
       {data ? (

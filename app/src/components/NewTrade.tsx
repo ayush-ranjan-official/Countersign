@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 import { toEvmAddress } from "@qorechain/evm";
-import { useAccount, usePublicClient } from "wagmi";
-import { DEPLOYMENT, FUSD, csAbi } from "../lib/config";
-import { signData } from "../lib/qorex";
+import { useAccount, usePublicClient, useSwitchChain } from "wagmi";
+import { CHAIN_ID, DEPLOYMENT, FUSD, csAbi } from "../lib/config";
+import { connectNativeQorex, isQorexConnector, signData } from "../lib/qorex";
 import { useChainNow, useKeyStatus, useNav } from "../lib/reads";
 import { affirmData, encodeTerms, makeTicket, randomSalt, shareLink, sigToParam, tradeIdOf, type Terms } from "../lib/terms";
 import { useTx } from "../lib/tx";
@@ -23,9 +23,18 @@ function parseCounterparty(s: string): Address | null {
 }
 
 export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
-  const { address } = useAccount();
+  const { address, chainId, connector, isConnected, isConnecting, isReconnecting } = useAccount();
   const pub = usePublicClient();
   const qx = useQorex();
+  const network = useSwitchChain();
+  const verifyWallet = useMutation({
+    mutationFn: async () => {
+      const account = await connectNativeQorex();
+      if (!same(account.evm, address)) throw new Error("Select the same account in QoreX and the navbar.");
+      const result = await qx.refetch();
+      if (!result.data) throw new Error(result.error?.message ?? "QoreX could not verify the connected account.");
+    },
+  });
   const me = qx.data;
   const now = useChainNow();
   const nav = useNav();
@@ -119,7 +128,19 @@ export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
             onChange={(changes) => setDraft((current) => ({ ...current, ...changes }))}
             onReview={() => setReviewing(true)}
           >
-            {!me && <p className="notice">Connect QoreX in the header to review and open this trade.</p>}
+            {!me && <div className="notice" role="status">
+              {isConnecting || isReconnecting || qx.isFetching || verifyWallet.isPending ? "Checking QoreX…" :
+                !isConnected ? "Connect QoreX in the header to review and open this trade." :
+                !isQorexConnector(connector) ? "Your wallet is connected. Choose QoreX to sign this trade." :
+                chainId !== CHAIN_ID ? (
+                  <>This trade uses Diana testnet. <button className="link" type="button" disabled={network.isPending}
+                    onClick={() => network.switchChain({ chainId: CHAIN_ID })}>Switch to Diana</button></>
+                ) : (
+                  <>QoreX is connected. Verify its signing account to continue. <button className="link" type="button"
+                    onClick={() => verifyWallet.mutate()}>Verify QoreX</button></>
+                )}
+              {(verifyWallet.error || network.error) && <p className="status bad">{(verifyWallet.error ?? network.error)?.message.split("\n")[0]}</p>}
+            </div>}
             {contractId.isError && <p className="notice" role="alert">Could not verify the terms on-chain. <button className="link" type="button" onClick={() => contractId.refetch()}>Try again</button></p>}
           </TradeTermsForm>
         ) : terms && id ? (

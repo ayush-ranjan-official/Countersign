@@ -238,7 +238,7 @@ textarea { @apply font-mono text-xs; }
 }
 .button.primary, button.primary { @apply border-accent bg-accent text-white; }
 .landing-cta > .button.primary,
-.app button[data-testid="rk-connect-button"] {
+button.wallet-connect-button, .app button[data-testid="rk-connect-button"] {
   border: 1px solid #163d2e;
   border-radius: .75rem;
   background: linear-gradient(180deg, #246249, #1b4d39);
@@ -277,6 +277,7 @@ button.link, .text-link, .addr { @apply text-accent underline decoration-[#afc2a
   .button:hover, button.ghost:hover:not(:disabled) { border-color: #6d8d73; }
   .button.primary:hover, button.primary:hover:not(:disabled) { background: #1c4736; }
   .landing-cta > .button.primary:hover,
+  .wallet-connect-button:hover:not(:disabled),
   .app button[data-testid="rk-connect-button"]:hover {
     background: linear-gradient(180deg, #246249, #163d2e);
   }
@@ -332,3 +333,12 @@ button.link, .text-link, .addr { @apply text-accent underline decoration-[#afc2a
 }
 .coin-still::before { @apply top-[39.2%] w-[47.4%]; }
 .coin-still::after { @apply top-[62.9%] w-[33.8%]; }
+
+.wallet-popover {
+  @apply fixed z-[90] grid w-64 max-w-[calc(100vw-1rem)] gap-2 rounded-xl border border-line bg-surface p-3 text-sm shadow-xl;
+  max-height: min(20rem, 55dvh);
+  overflow: auto;
+}
+.wallet-popover > button { @apply justify-start; }
+.wallet-popover [aria-current="true"] { @apply border-accent bg-[#e6ecdf]; }
+.wallet-popover .status { overflow-wrap: anywhere; }

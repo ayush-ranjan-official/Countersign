@@ -1,19 +1,23 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 
-body:has(.app[data-page="landing"]) { background: #fafbf9; }
-
 .app[data-page="landing"] {
-  /* The visible sage, leaf, and pale leaf from the Overview coin backdrop. */
-  --overview-sage: 168 199 145;
-  --overview-leaf: 133 184 89;
-  --overview-pale-leaf: 199 227 171;
+  isolation: isolate;
   max-width: none;
   padding-inline: 0;
   font-family: Inter, "Manrope Variable", system-ui, sans-serif;
-  background:
-    radial-gradient(ellipse clamp(14rem, 36vw, 34rem) 17rem at top left, rgb(var(--overview-sage) / .46), transparent 94%),
-    radial-gradient(ellipse clamp(12rem, 34vw, 32rem) 15rem at top right, rgb(var(--overview-pale-leaf) / .54), transparent 92%);
 }
+
+.landing-gradient {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.landing-gradient[data-visible="true"] { visibility: visible; }
 
 .app[data-page="landing"] > :is(.top, .site-footer) {
   width: calc(min(100%, 82rem) - 2 * var(--app-gutter));
@@ -28,73 +32,8 @@ body:has(.app[data-page="landing"]) { background: #fafbf9; }
   --hero-forest: #1b4d39;
   --hero-line: rgb(20 27 23 / .1);
   --hero-mono: "JetBrains Mono", ui-monospace, monospace;
-  --mist-ribs: repeating-linear-gradient(
-    90deg, transparent 0, rgb(255 255 255 / .12) 14px, rgb(var(--overview-leaf) / .04) 24px, rgb(255 255 255 / .06) 36px, transparent 48px
-  );
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
   padding: 1rem 1rem clamp(3rem, 7vw, 7rem);
   color: var(--hero-ink);
-  background:
-    radial-gradient(110% 72% at 50% 100%, rgb(var(--overview-leaf) / .42), rgb(var(--overview-sage) / .26) 36%, rgb(var(--overview-pale-leaf) / .14) 64%, transparent 94%),
-    radial-gradient(58% 58% at 14% 78%, rgb(var(--overview-leaf) / .34), transparent 72%),
-    radial-gradient(58% 58% at 86% 74%, rgb(var(--overview-sage) / .28), transparent 70%),
-    linear-gradient(180deg, transparent, rgb(245 248 245 / .7) 28%, rgb(var(--overview-pale-leaf) / .55) 56%, rgb(var(--overview-sage)) 78%, rgb(var(--overview-leaf)));
-}
-
-.landing-hero::before,
-.landing-hero::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-}
-
-.landing-hero::before {
-  background-image: var(--mist-ribs);
-  mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / .35) 28%, rgb(0 0 0 / .9) 70%, black);
-}
-
-.landing-hero::after {
-  opacity: .8;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
-.landing-mist {
-  position: absolute;
-  z-index: -1;
-  inset: 48% 0 0;
-  pointer-events: none;
-}
-
-.landing-mist::before,
-.landing-mist::after {
-  position: absolute;
-  inset-block: -1rem;
-  width: 64%;
-  content: "";
-  background:
-    var(--mist-ribs),
-    radial-gradient(ellipse at 46% 40%, rgb(255 255 255 / .23), transparent 71%);
-  mask-image: radial-gradient(ellipse at 48% 56%, black, transparent 76%);
-}
-
-.landing-mist::before { inset-inline-start: -6%; }
-.landing-mist::after { inset-inline-end: -6%; }
-
-@keyframes landing-mist-drift {
-  from { transform: translateY(11px); }
-  to { transform: translateY(-11px); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .landing-mist::before, .landing-mist::after {
-    animation: landing-mist-drift 14s ease-in-out infinite alternate;
-  }
-  .landing-mist::after { animation-direction: alternate-reverse; }
 }
 
 .landing-hero-content { max-width: 77.5rem; margin-inline: auto; }

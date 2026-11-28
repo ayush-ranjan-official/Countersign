@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { WalletMenu } from "./components/WalletMenu";
 import { DEPLOYMENT } from "./lib/config";
 import { decodeTerms } from "./lib/terms";
 import { Landing } from "./components/Landing";
@@ -68,7 +68,7 @@ export function App() {
           ))}
         </nav>
         <div className="wallet-bar">
-          <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
+          <WalletMenu />
           <NativeWalletConnect />
         </div>
       </header>

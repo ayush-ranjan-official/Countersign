@@ -316,3 +316,8 @@ Commits written with the AI carry a `Co-Authored-By: Claude` trailer.
 ### Wallet notification (28 Nov 2026)
 - **Asked:** Remove the navbar testnet label and show native connection errors as an Emil-style toast.
 - **Codex:** Replaced the inline error with a dismissible, reduced-motion-aware toast at the bottom of the viewport.
+
+### Anchored wallet menus and signing-account status (28 Nov 2026)
+- **Asked:** Correct New Trade’s connection warning and open the connect, network, and account menus below their navbar buttons.
+- **Codex:** Used the existing Wagmi connectors and actions in anchored menus, and distinguished disconnected, wrong-network, and unverified QoreX accounts in New Trade.
+- **Verified:** Exercised the picker placement, Escape, network switching, explicit verification, and disconnect in isolated Brave with a simulated QoreX provider.

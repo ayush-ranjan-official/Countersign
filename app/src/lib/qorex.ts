@@ -11,6 +11,12 @@ import { getQorexEip1193Provider } from "@qorechain/qorex-rainbowkit";
 import { bytesToHex, ripemd160, sha256, type Address, type Hex } from "viem";
 import { FUSD_DENOM, NATIVE_CHAIN_ID } from "./config";
 
+export function isQorexConnector(connector?: { id: string; rdns?: string | readonly string[] }) {
+  const rdns = "network.qore.qorex";
+  return connector?.id === "qorex" || connector?.id === rdns ||
+    (typeof connector?.rdns === "string" ? connector.rdns === rdns : Boolean(connector?.rdns?.includes(rdns)));
+}
+
 interface QorexKey {
   algo: string;
   pubKey: number[];

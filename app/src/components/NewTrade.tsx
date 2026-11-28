@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { parseUnits, type Address, type Hex } from "viem";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Address, Hex } from "viem";
 import { toEvmAddress } from "@qorechain/evm";
-import { useAccount, usePublicClient } from "wagmi";
-import { DEPLOYMENT, FUSD, csAbi } from "../lib/config";
-import { signData } from "../lib/qorex";
+import { useAccount, usePublicClient, useSwitchChain } from "wagmi";
+import { CHAIN_ID, DEPLOYMENT, FUSD, csAbi } from "../lib/config";
+import { connectNativeQorex, isQorexConnector, signData } from "../lib/qorex";
 import { useChainNow, useKeyStatus, useNav } from "../lib/reads";
 import { affirmData, encodeTerms, makeTicket, randomSalt, shareLink, sigToParam, tradeIdOf, type Terms } from "../lib/terms";
 import { useTx } from "../lib/tx";
 import { Card, CopyButton, SignedString, TxStatus, fmtFusd, same, useQorex } from "./ui";
+import { readTradeAmounts, TradeReview, TradeTermsForm, type TradeDraft } from "./TradeProposal";
 
 function parseCounterparty(s: string): Address | null {
   const v = s.trim();
@@ -22,55 +23,53 @@ function parseCounterparty(s: string): Address | null {
 }
 
 export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
-  const { address } = useAccount();
+  const { address, chainId, connector, isConnected, isConnecting, isReconnecting } = useAccount();
   const pub = usePublicClient();
   const qx = useQorex();
+  const network = useSwitchChain();
+  const verifyWallet = useMutation({
+    mutationFn: async () => {
+      const account = await connectNativeQorex();
+      if (!same(account.evm, address)) throw new Error("Select the same account in QoreX and the navbar.");
+      const result = await qx.refetch();
+      if (!result.data) throw new Error(result.error?.message ?? "QoreX could not verify the connected account.");
+    },
+  });
   const me = qx.data;
   const now = useChainNow();
   const nav = useNav();
   const tx = useTx();
-  const [role, setRole] = useState<"seller" | "buyer">(initialSide);
+  const [draft, setDraft] = useState<TradeDraft>({ role: initialSide, qty: "10", price: "10", counterparty: "", hours: 24 });
+  const { role, qty, price, counterparty, hours } = draft;
   const [reviewing, setReviewing] = useState(false);
   const reviewPanel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reviewing) reviewPanel.current?.focus();
   }, [reviewing]);
-  const [cp, setCp] = useState("");
-  const [qty, setQty] = useState("10");
-  const [price, setPrice] = useState("10");
-  const [hours, setHours] = useState("24");
   const [salt] = useState(randomSalt);
   const [signing, setSigning] = useState(false);
   const [relay, setRelay] = useState<string | null>(null);
-  const cpAddr = useMemo(() => parseCounterparty(cp), [cp]);
+  const cpAddr = useMemo(() => parseCounterparty(counterparty), [counterparty]);
   const cpKey = useKeyStatus(cpAddr ?? undefined);
 
+  const amounts = useMemo(() => readTradeAmounts(qty, price), [qty, price]);
+
   const terms = useMemo((): Terms | null => {
-    if (!me || !cpAddr || now.data === undefined || same(cpAddr, me.evm)) return null;
-    let assetAmount: bigint, cashAmount: bigint, deadline: bigint;
-    try {
-      assetAmount = BigInt(qty);
-      cashAmount = parseUnits(price, 6) * assetAmount;
-      deadline = now.data + BigInt(Math.round(Number(hours) * 3600));
-    } catch {
-      return null;
-    }
-    if (assetAmount <= 0n || cashAmount <= 0n || deadline <= now.data) return null;
+    if (!amounts || !me || !cpAddr || now.data === undefined || same(cpAddr, me.evm)) return null;
     const base = {
       seller: role === "seller" ? me.evm : cpAddr,
       buyer: role === "buyer" ? me.evm : cpAddr,
       asset: DEPLOYMENT.bond,
-      assetAmount,
       cash: FUSD,
-      cashAmount,
-      deadline,
+      ...amounts,
+      deadline: now.data + BigInt(hours * 3600),
       salt,
     };
     return { ...base, ticketHash: makeTicket(base).hash };
     // deadline follows the chain clock; recompute only when inputs change, not on every block
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, cpAddr, qty, price, hours, role, salt, now.data === undefined]);
+  }, [me, cpAddr, amounts, hours, role, salt, now.data === undefined]);
 
   const id = terms ? tradeIdOf(terms) : null;
   const contractId = useQuery({
@@ -107,66 +106,47 @@ export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
     }
   }
 
-  let estimate: bigint | null = null;
-  try {
-    const amount = parseUnits(price, 6) * BigInt(qty);
-    if (amount > 0n) estimate = amount;
-  } catch {
-    // The estimate remains blank until both fields contain numbers.
-  }
   const sameWallet = Boolean(cpAddr && same(cpAddr, me?.evm));
+  const counterpartyHelp = sameWallet ? "Enter the other party’s wallet address." :
+    counterparty && !cpAddr ? "Enter a valid QoreChain or Ethereum-style address." :
+    cpKey.data ? cpKey.data.registered && cpKey.data.possessionProven ? "Counterparty’s signing key is verified." :
+      "The counterparty needs to register their signing key before they can approve." :
+      "Use the public address of the other party.";
 
   return (
-    <div className="workspace">
-      <header className="page-heading">
-        <p className="overline">Trade proposal</p>
-        <h1>New trade</h1>
-        <p>Set the terms for a buyer and seller to approve.</p>
-      </header>
-      <div className="work-grid">
-        <Card title={reviewing ? "Review before signing" : "Trade terms"}>
-          {!reviewing ? (
-            <form className="form" onSubmit={(event) => {
-              event.preventDefault();
-              if (terms && idsMatch) setReviewing(true);
-            }}>
-              <label>Buy or sell
-                <select value={role} onChange={(event) => setRole(event.target.value === "buyer" ? "buyer" : "seller")}>
-                  <option value="seller">Sell bonds</option>
-                  <option value="buyer">Buy bonds</option>
-                </select>
-              </label>
-              <label>Counterparty address
-                <input value={cp} onChange={(event) => setCp(event.target.value)} placeholder="qor1… or 0x…" spellCheck={false}
-                  aria-invalid={Boolean(cp && (!cpAddr || sameWallet))} aria-describedby="counterparty-help" />
-              </label>
-              <p className="small muted" id="counterparty-help">
-                {sameWallet ? "Enter the other party’s wallet address." : cp && !cpAddr ? "Enter a valid QoreChain or Ethereum-style address." :
-                  cpKey.data ? cpKey.data.registered && cpKey.data.possessionProven ? "Counterparty’s signing key is verified." :
-                    "The counterparty needs to register their signing key before they can approve." :
-                    "Use the public address of the other party."}
-              </p>
-              <div className="field-pair">
-                <label>Bond quantity<input value={qty} onChange={(event) => setQty(event.target.value)} inputMode="numeric" /></label>
-                <label>Price per bond (fUSD)<input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" /></label>
-              </div>
-              <details className="disclosure">
-                <summary>Advanced terms <span className="muted">· {hours || "—"} h deadline</span></summary>
-                <label className="mt-3">Deadline (hours)<input value={hours} onChange={(event) => setHours(event.target.value)} inputMode="decimal" /></label>
-              </details>
-              {!me && <p className="notice">Connect QoreX in the header to review and open this trade.</p>}
-              {contractId.isError && <p className="notice" role="alert">Could not verify the terms on-chain. <button className="link" type="button" onClick={() => contractId.refetch()}>Try again</button></p>}
-              <button className="primary w-fit" type="submit" disabled={!terms || !idsMatch}>
-                {terms && contractId.isFetching ? "Verifying trade…" : "Review trade"}
-              </button>
-            </form>
-          ) : terms && id ? (
-            <div className="stack" tabIndex={-1} ref={reviewPanel}>
-              <dl className="network-details">
-                <div><dt>Seller</dt><dd className="mono">{terms.seller}{role === "seller" && " (you)"}</dd></div>
-                <div><dt>Buyer</dt><dd className="mono">{terms.buyer}{role === "buyer" && " (you)"}</dd></div>
-                <div><dt>Settle by</dt><dd>{new Date(Number(terms.deadline) * 1000).toLocaleString()}</dd></div>
-              </dl>
+    <div className="workspace new-trade-workspace">
+      <Card title={reviewing ? "Review before signing" : "Trade terms"}>
+        {!reviewing ? (
+          <TradeTermsForm
+            draft={draft}
+            amounts={amounts}
+            referencePrice={nav.data?.price ? `${fmtFusd(nav.data.price)} fUSD per bond` : nav.isLoading ? "loading…" : "unavailable"}
+            counterpartyHelp={counterpartyHelp}
+            counterpartyInvalid={Boolean(counterparty && (!cpAddr || sameWallet))}
+            reviewReady={Boolean(terms && idsMatch)}
+            verifying={Boolean(terms && contractId.isFetching)}
+            onChange={(changes) => setDraft((current) => ({ ...current, ...changes }))}
+            onReview={() => setReviewing(true)}
+          >
+            {!me && <div className="notice" role="status">
+              {isConnecting || isReconnecting || qx.isFetching || verifyWallet.isPending ? "Checking QoreX…" :
+                !isConnected ? "Connect QoreX in the header to review and open this trade." :
+                !isQorexConnector(connector) ? "Your wallet is connected. Choose QoreX to sign this trade." :
+                chainId !== CHAIN_ID ? (
+                  <>This trade uses Diana testnet. <button className="link" type="button" disabled={network.isPending}
+                    onClick={() => network.switchChain({ chainId: CHAIN_ID })}>Switch to Diana</button></>
+                ) : (
+                  <>QoreX is connected. Verify its signing account to continue. <button className="link" type="button"
+                    onClick={() => verifyWallet.mutate()}>Verify QoreX</button></>
+                )}
+              {(verifyWallet.error || network.error) && <p className="status bad">{(verifyWallet.error ?? network.error)?.message.split("\n")[0]}</p>}
+            </div>}
+            {contractId.isError && <p className="notice" role="alert">Could not verify the terms on-chain. <button className="link" type="button" onClick={() => contractId.refetch()}>Try again</button></p>}
+          </TradeTermsForm>
+        ) : terms && id ? (
+          <div className="stack" tabIndex={-1} ref={reviewPanel}>
+            <TradeReview role={role} amounts={amounts} seller={terms.seller} buyer={terms.buyer}
+              settleBy={new Date(Number(terms.deadline) * 1000).toLocaleString()}>
               {large && <p className="notice">A compliance officer’s approval is required to settle this trade.</p>}
               {devBps !== null && devBps > Number(DEPLOYMENT.maxDeviationBps) && <p className="notice">The price is outside the permitted range for settlement.</p>}
               {!canSend && <p className="notice">QoreX will return a link so the counterparty can submit your signed approval.</p>}
@@ -182,23 +162,12 @@ export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
                 <SignedString data={affirmData(id)} />
                 <CopyButton text={shareLink(terms)} label="Copy draft link" />
               </details>
-            </div>
-          ) : (
-            <p className="muted">Your wallet or terms changed. <button className="link" onClick={() => setReviewing(false)}>Edit terms</button></p>
-          )}
-        </Card>
-        <aside className="panel exchange-panel" aria-label="Exchange summary">
-          <h2>Exchange summary</h2>
-          <div className="exchange-pair">
-            <div><span>{role === "seller" ? "You deliver" : "You receive"}</span><strong>{qty || "—"}</strong><small>CSB31 bonds</small></div>
-            <span className="exchange-arrow" aria-hidden="true">⇄</span>
-            <div><span>{role === "seller" ? "You receive" : "You pay"}</span><strong>{estimate === null ? "—" : fmtFusd(estimate)}</strong><small>fUSD</small></div>
+            </TradeReview>
           </div>
-          <div className="exchange-note">
-            <span>Reference price</span><strong>{nav.data?.price ? fmtFusd(nav.data.price) + " fUSD / bond" : nav.isLoading ? "Checking…" : "Unavailable"}</strong>
-          </div>
-        </aside>
-      </div>
+        ) : (
+          <p className="muted">Your wallet or terms changed. <button className="link" onClick={() => setReviewing(false)}>Edit terms</button></p>
+        )}
+      </Card>
     </div>
   );
 }

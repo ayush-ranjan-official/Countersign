@@ -254,3 +254,70 @@ Commits written with the AI carry a `Co-Authored-By: Claude` trailer.
 - **Asked:** Explain what each setup step means and give users step-by-step instructions, copyable values, and commands within the checklist.
 - **Codex:** Made all four rows expandable, with the current step open by default. Added QoreX, Diana faucet, signing-key, and buyer/seller guidance. Reused existing copy controls and added optional read-only Foundry checks for balance and key status.
 - **Verified:** Exercised mouse and keyboard expansion, checked the two asset paths and prerequisite gating, and verified that long commands fit the mobile view. Browser checks did not submit testnet transactions.
+
+### New Trade form feedback (28 Nov 2026)
+- **Asked:** Center the proposal form, remove its page heading, replace the exchange sidebar with compact totals, preserve the incoming Buy or Sell selection with in-form switching, and use a 1–72 hour deadline slider.
+- **Codex:** Updated `app/src/components/NewTrade.tsx` and `app/src/styles.css` on `ui-redesign`. The form and review now display the same computed total, and the slider defaults to 24 hours.
+- **Verified:** A temporary browser regression script failed against the old form and passed after the change. Checked desktop and narrow layouts, then used Computer Use in Brave to verify the QoreX-connected review and signature prompt on Diana. Dismissed the prompt before signing. Typecheck and build passed. Foundry was unavailable on this host.
+
+### QoreX connection prompts (28 Nov 2026)
+- **Asked:** Stop repeated QoreX connection prompts during a Brave session and verify the fix with Computer Use.
+- **Codex:** Restricted the native account query to an authorized QoreX session and moved native-only authorization behind an explicit action. Updated the onboarding status for a wallet that needs to reconnect.
+- **Verified:** Reproduced the unsolicited QoreX prompt in Brave. After the fix, a fresh origin stayed disconnected until the wallet was selected. After connection, navigation, reload, and a new tab stayed connected without prompting. A draft reached on-chain review without signing or broadcasting.
+
+### Footer positioning (28 Nov 2026)
+- **Asked:** Anchor the footer at the bottom of the page.
+- **Codex:** Made the shared app layout fill the viewport and let the main content take up available space.
+- **Verified:** Checked matching footer positions on short desktop routes at 1470×768 and confirmed that the footer follows the content on a scrollable mobile page.
+
+### Pale sage coin refraction trial (28 Nov 2026)
+- **Asked:** Try the page's pale sage palette in the coin refraction for visual review.
+- **Codex:** Reused the visible gradient palette in the transmission shader while keeping the grain on the visible background.
+- **Verified:** Captured the Overview at 1470×768 and checked WebGL samples from both shader passes at three animation times. Their colors matched within the visible grain.
+- **User review:** Preferred the previous emerald refraction because it looked better than the pale sage trial. Restored the earlier palette.
+
+### Countersign coin emblem (28 Nov 2026)
+- **Asked:** Replace the Bitcoin emblem with the centered Countersign bands and keep the existing crystal appearance.
+- **Codex:** Extruded the two slanted bands as a beveled crystal relief on both faces. Updated the CSS fallback to show the same mark.
+- **Verified:** Captured the WebGL coin at 1470×768, checked the centered two-band geometry and the restored palette, and forced the fallback to verify its emblem.
+- **Follow-up:** Raised the bands from 0.068 to 0.082 scene units. Browser geometry checks confirmed the extra depth stays below the rim.
+- **Size adjustment:** Enlarged the bands about 8% across the coin face and scaled the fallback to match. Browser checks confirmed the centered mark retains its relief depth and rim clearance.
+
+### Landing page and New Trade walkthrough (28 Nov 2026)
+- **Asked:** Create a separate landing page with a centered, animated New Trade walkthrough. Play it once when visible, provide Replay as its only control, and open the setup checklist from the CTA.
+- **Codex:** Added the landing at `/#/` and moved the setup checklist to `/#/overview`. Reused the New Trade form, totals calculation, and review in a sample-only playback that ends before signing.
+- **Verified:** Checked desktop and mobile playback, the viewport trigger, replay, review, CTA navigation, and absence of trade RPC calls during the demo. Reran the New Trade buyer/seller, amount, and keyboard slider checks. Typecheck and production build passed.
+
+### Landing hero reference implementation (28 Nov 2026)
+- **Asked:** Replace the current landing UI using the supplied hero code and leave out the subsequent sections.
+- **Codex:** Adapted the atmospheric backdrop, typography, CTAs, and three-pane workbench to React. Kept the shared New Trade form and review, viewport autoplay, and Replay. The supporting panels use illustrative data.
+- **Verified:** Checked the desktop and mobile layouts, autoplay through review, replay, setup CTA, and the live New Trade route. Typecheck and production build passed.
+
+### Landing hero feedback (28 Nov 2026)
+- **Asked:** Remove three labels, reuse the Overview greens in the hero mist, smooth the demo slider without an outline, and start review with Technical details expanded.
+- **Codex:** Kept the fluted texture and workbench, matched the visible Overview palette, and animated the demonstration deadline continuously. The expanded demo review uses an illustrative trade ID and signing message.
+- **Verified:** Captured the hero and review at 1470×768, measured intermediate slider positions with no outline, and checked autoplay, Replay, mobile layout, and CTA routing. Typecheck and production build passed.
+
+### Frosted landing navbar and mist motion (28 Nov 2026)
+- **Asked:** Combine sage corner washes with a frosted navbar and give the lower mist a subtle up-and-down movement.
+- **Codex:** Extended the sage wash behind the navbar and added two counter-moving layers to the lower fluted pattern. The layers stay still when reduced motion is enabled.
+- **Verified:** Inspected desktop and mobile previews and measured opposite vertical motion and the reduced-motion fallback in the browser. Typecheck and build passed.
+
+### Shared navigation header (28 Nov 2026)
+- **Asked:** Make the landing and Overview navbars uniform.
+- **Codex:** Made the existing application header and wallet controls available on both routes and shared the frosted styling and responsive gutters.
+- **Verified:** Compared the header's links, wallet controls, styles, and position across four viewport widths. Checked that the wordmark returns to the landing page and Overview remains a separate route.
+
+### Connect Wallet button styling (28 Nov 2026)
+- **Asked:** Give Connect Wallet the same depth as the landing page's Get started button.
+- **Codex:** Shared the gradient, border, highlights, and shadow across both buttons.
+- **Verified:** Compared their computed styles on Landing and Overview and opened the existing wallet picker.
+
+### Wallet notification (28 Nov 2026)
+- **Asked:** Remove the navbar testnet label and show native connection errors as an Emil-style toast.
+- **Codex:** Replaced the inline error with a dismissible, reduced-motion-aware toast at the bottom of the viewport.
+
+### Anchored wallet menus and signing-account status (28 Nov 2026)
+- **Asked:** Correct New Trade’s connection warning and open the connect, network, and account menus below their navbar buttons.
+- **Codex:** Used the existing Wagmi connectors and actions in anchored menus, and distinguished disconnected, wrong-network, and unverified QoreX accounts in New Trade.
+- **Verified:** Exercised the picker placement, Escape, network switching, explicit verification, and disconnect in isolated Brave with a simulated QoreX provider.

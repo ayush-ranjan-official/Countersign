@@ -1,21 +1,88 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatUnits, type Address } from "viem";
 import { useAccount } from "wagmi";
-import { addrUrl, txUrl } from "../lib/config";
-import { qorexAccount, qorexNative } from "../lib/qorex";
+import { addrUrl, CHAIN_ID, txUrl } from "../lib/config";
+import { connectNativeQorex, isQorexConnector, qorexAccount, qorexNative, type QorexAccount } from "../lib/qorex";
 import type { TxState } from "../lib/tx";
 import type { ReactNode } from "react";
 
-/** The active QoreX account on the native lane (qor1, 0x, coin 60 or 118). Re-read when the EVM account changes. */
+const nativeQorexKey = ["qorex-native"] as const;
+
+/** The active QoreX account, read after an EVM connection or an explicit native connection. */
 export function useQorex() {
-  const { address } = useAccount();
-  return useQuery({
-    queryKey: ["qorex", address],
-    enabled: typeof window !== "undefined" && !!qorexNative(),
+  const { address, chainId, connector, isConnected } = useAccount();
+  const connectedQorex = isConnected && isQorexConnector(connector);
+  const connectedAddress = connectedQorex && chainId === CHAIN_ID ? address : undefined;
+  const evm = useQuery({
+    queryKey: ["qorex", connectedAddress],
+    enabled: !!connectedAddress,
     retry: false,
-    queryFn: qorexAccount,
+    staleTime: 30_000,
+    queryFn: () => connectedAddress ? qorexAccount(connectedAddress) : null,
   });
+  const native = useQuery<QorexAccount | null>({ queryKey: nativeQorexKey, enabled: false });
+  return { data: connectedQorex ? evm.data : native.data, isFetching: evm.isFetching, refetch: evm.refetch };
+}
+
+export function NativeWalletConnect() {
+  const { connector, isConnected, isConnecting, isReconnecting } = useAccount();
+  const client = useQueryClient();
+  const { data } = useQorex();
+  const reduceMotion = useReducedMotion();
+  const native = useMutation({
+    mutationFn: connectNativeQorex,
+    onSuccess: (account) => client.setQueryData(nativeQorexKey, account),
+  });
+  const { error, reset } = native;
+
+  useEffect(() => {
+    if (!error) return;
+    const timeout = window.setTimeout(reset, 6000);
+    return () => window.clearTimeout(timeout);
+  }, [error, reset]);
+
+  useEffect(() => {
+    const onChange = () => {
+      client.setQueryData(nativeQorexKey, null);
+      void client.invalidateQueries({ queryKey: ["qorex"] });
+    };
+    window.addEventListener("qorex_keystorechange", onChange);
+    return () => window.removeEventListener("qorex_keystorechange", onChange);
+  }, [client]);
+
+  if (!qorexNative() || isConnecting || isReconnecting || (isConnected && isQorexConnector(connector))) return null;
+  return (
+    <div className="copy-control">
+      {data ? (
+        <button className="ghost" type="button" onClick={() => client.setQueryData(nativeQorexKey, null)}>Disconnect native account</button>
+      ) : (
+        <button className="ghost" type="button" disabled={native.isPending} onClick={() => native.mutate()}>
+          {native.isPending ? "Waiting for QoreX…" : "Connect native account"}
+        </button>
+      )}
+      {createPortal(
+        <AnimatePresence>
+          {error && !data && (
+            <motion.div className="wallet-toast"
+              initial={{ opacity: 0, y: reduceMotion ? 0 : "100%" }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: reduceMotion ? 0 : "100%" }}
+              transition={{ duration: reduceMotion ? 0.12 : 0.4, ease: "easeInOut" }}>
+              <div role="status">
+                <p className="wallet-toast-title">Couldn’t connect native account</p>
+                <p className="muted">{error.message}</p>
+              </div>
+              <button className="wallet-toast-close" type="button" onClick={reset} aria-label="Dismiss wallet notification">×</button>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </div>
+  );
 }
 
 export const fmtFusd = (v: bigint) => Number(formatUnits(v, 6)).toLocaleString(undefined, { maximumFractionDigits: 6 });

@@ -5,6 +5,8 @@ import { DEPLOYMENT, FUSD } from "../lib/config";
 import { affirmData, makeTicket, tradeIdOf, type Terms } from "../lib/terms";
 import { readTradeAmounts, TradeReview, TradeTermsForm, type TradeDraft } from "./TradeProposal";
 import { Card, fmtFusd } from "./ui";
+import { landingExample } from "./landingExample";
+import { LandingDetails } from "./LandingDetails";
 import "./landing.css";
 
 type DemoTarget = "buyer" | "quantity" | "price" | "counterparty" | "advanced" | "deadline" | "review";
@@ -21,7 +23,7 @@ const buyer = "0x785dc952c853f6b4000000000000000000008b2e";
 const exampleHours = 36;
 
 const initialFrame: DemoFrame = {
-  role: "seller", qty: "10", price: "10", counterparty: "", hours: 24,
+  role: "seller", qty: "", price: "", counterparty: "", hours: 24,
   pressing: false, advanced: false, reviewing: false,
 };
 
@@ -29,12 +31,11 @@ const walkthrough: ReadonlyArray<readonly [number, Partial<DemoFrame>]> = [
   [500, { target: "buyer", pressing: true }],
   [640, { role: "buyer", pressing: false }],
   [1020, { target: "quantity" }],
-  [1230, { qty: "2" }],
-  [1400, { qty: "25" }],
+  [1230, { qty: "1" }],
+  [1400, { qty: landingExample.quantity }],
   [1900, { target: "price" }],
   [2090, { price: "1" }],
-  [2260, { price: "10" }],
-  [2430, { price: "10.20" }],
+  [2260, { price: landingExample.price }],
   [2900, { target: undefined }],
   [3500, { target: "counterparty" }],
   [3830, { counterparty: seller }],
@@ -58,12 +59,12 @@ function ExampleTradeReview({ amounts }: { amounts: ReturnType<typeof readTradeA
   return (
     <div className="stack">
       <TradeReview role="buyer" amounts={amounts} seller={seller} buyer={buyer}
-        settleBy={new Date(Number(deadline) * 1000).toLocaleString()}>
+        settleBy={`${exampleHours} hours after opening`}>
         <div className="action-row">
           <button className="primary" type="button">Sign and open</button>
           <button className="ghost" type="button">Edit terms</button>
         </div>
-        <details className="disclosure" open>
+        <details className="disclosure">
           <summary>Technical details</summary>
           <div className="mt-3">
             <p className="small muted">Sample trade ID</p>
@@ -211,7 +212,7 @@ function TradeWalkthrough() {
       </div>
       <p className="sr-only" aria-live="polite">
         {frame.reviewing
-          ? "Review before signing. Buy 25 CSB31 bonds for 255 fUSD with a 36-hour deadline."
+          ? `Review before signing. Buy ${landingExample.quantity} ${landingExample.bond} bonds for ${landingExample.total} ${landingExample.currency} with a ${exampleHours}-hour deadline.`
           : "Example showing how to set the terms of a bond trade and review the proposal."}
       </p>
       <div className="workbench-grid">
@@ -247,48 +248,15 @@ function TradeWalkthrough() {
   );
 }
 
-function LandingGradient() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    let active = true;
-    let dispose: (() => void) | undefined;
-    const onLost = () => {
-      dispose?.();
-      dispose = undefined;
-      setVisible(false);
-    };
-    element.addEventListener("webglcontextlost", onLost);
-    void import("./overviewBackdropScene").then(({ renderOverviewBackdrop }) => {
-      if (!active) return;
-      dispose = renderOverviewBackdrop(element);
-      setVisible(true);
-    }).catch(() => {
-      if (active) setVisible(false);
-    });
-    return () => {
-      active = false;
-      element.removeEventListener("webglcontextlost", onLost);
-      dispose?.();
-    };
-  }, []);
-
-  return <canvas className="landing-gradient" ref={canvas} aria-hidden="true" data-visible={visible} />;
-}
-
 export function Landing() {
   const reduceMotion = useReducedMotion();
   return (
     <>
-      <LandingGradient />
       <section className="landing-hero" aria-labelledby="landing-heading">
         <div className="landing-hero-content">
           <div className="landing-intro">
             <h1 id="landing-heading">Agree the trade.<br /> <span>Settle it together.</span></h1>
-            <p className="landing-lead">Set the terms for a bond trade. Both parties approve, then bonds and cash settle simultaneously in a single atomic transaction.</p>
+            <p className="landing-lead">Set a price for a digital bond trade and agree on it with your counterparty. Try the full workflow on testnet.</p>
             <div className="landing-cta">
               <a className="button primary" href="#/overview">Get started <span aria-hidden="true">↗</span></a>
               <button className="ghost" type="button" onClick={() => document.getElementById("workbench")?.scrollIntoView({
@@ -299,6 +267,7 @@ export function Landing() {
           <TradeWalkthrough />
         </div>
       </section>
+      <LandingDetails />
     </>
   );
 }

@@ -7,17 +7,15 @@
   font-family: Inter, "Manrope Variable", system-ui, sans-serif;
 }
 
-.landing-gradient {
+.app[data-page="landing"]::before {
   position: fixed;
   z-index: -1;
   inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
-  visibility: hidden;
+  content: "";
+  background: linear-gradient(116deg, rgb(247 251 245 / .45), rgb(255 255 255 / .05)),
+    url("../assets/overview-wash.png") center / cover;
 }
-
-.landing-gradient[data-visible="true"] { visibility: visible; }
 
 .app[data-page="landing"] > :is(.top, .site-footer) {
   width: calc(min(100%, 82rem) - 2 * var(--app-gutter));

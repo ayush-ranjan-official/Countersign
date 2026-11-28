@@ -12,10 +12,6 @@ import { WagmiProvider } from "wagmi";
 import { App } from "./App.js";
 import { config } from "./wagmi.js";
 
-const DevAgentation = import.meta.env.DEV
-  ? React.lazy(() => import("agentation").then(({ Agentation }) => ({ default: Agentation })))
-  : null;
-
 const queryClient = new QueryClient();
 const walletTheme = lightTheme({ accentColor: "#245642", borderRadius: "small", fontStack: "system" });
 
@@ -33,10 +29,5 @@ createRoot(container).render(
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
-    {DevAgentation && (
-      <React.Suspense fallback={null}>
-        <DevAgentation />
-      </React.Suspense>
-    )}
   </React.StrictMode>,
 );

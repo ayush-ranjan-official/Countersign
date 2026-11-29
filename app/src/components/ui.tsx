@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatUnits, type Address } from "viem";
 import { useAccount } from "wagmi";
@@ -23,7 +23,7 @@ export function useQorex() {
     staleTime: 30_000,
     queryFn: () => connectedAddress ? qorexAccount(connectedAddress) : null,
   });
-  const native = useQuery<QorexAccount | null>({ queryKey: nativeQorexKey, enabled: false });
+  const native = useQuery<QorexAccount | null>({ queryKey: nativeQorexKey, queryFn: skipToken });
   return { data: connectedQorex ? evm.data : native.data, isFetching: evm.isFetching, refetch: evm.refetch };
 }
 

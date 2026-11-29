@@ -66,9 +66,9 @@ button:disabled { cursor: not-allowed; }
 }
 .wordmark-symbol::before { top: 8px; }
 .wordmark-symbol::after { top: 15px; width: 10px; }
-.top nav { @apply order-last flex w-full min-w-0 items-center gap-1 sm:order-none sm:w-auto; }
-.top nav a { @apply rounded-md px-3 py-2 text-sm font-bold text-muted hover:bg-[#e9ede2] hover:text-ink; }
-.top nav a[aria-current="page"] { @apply bg-[#e6ecdf] text-ink; }
+.top > .desktop-navigation { @apply order-last flex w-full min-w-0 items-center gap-1 sm:order-none sm:w-auto; }
+.top > .desktop-navigation a { @apply rounded-md px-3 py-2 text-sm font-bold text-muted hover:bg-[#e9ede2] hover:text-ink; }
+.top > .desktop-navigation a[aria-current="page"] { @apply bg-[#e6ecdf] text-ink; }
 .wallet-bar { @apply flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-3; }
 .wallet-toast {
   @apply fixed bottom-5 left-1/2 z-[100] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm shadow-lg;

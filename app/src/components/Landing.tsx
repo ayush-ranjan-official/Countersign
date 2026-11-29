@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
 import { animate } from "motion";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 import { DEPLOYMENT, FUSD } from "../lib/config";
 import { affirmData, makeTicket, tradeIdOf, type Terms } from "../lib/terms";
 import { readTradeAmounts, TradeReview, TradeTermsForm, type TradeDraft } from "./TradeProposal";
 import { Card, fmtFusd } from "./ui";
 import { landingExample } from "./landingExample";
 import { LandingDetails } from "./LandingDetails";
+import "lenis/dist/lenis.css";
 import "./landing.css";
 
 type DemoTarget = "buyer" | "quantity" | "price" | "counterparty" | "advanced" | "deadline" | "review";
@@ -21,6 +23,7 @@ type DemoFrame = TradeDraft & {
 const seller = "0x2a190b2cfe13d54a000000000000000000006c3f";
 const buyer = "0x785dc952c853f6b4000000000000000000008b2e";
 const exampleHours = 36;
+const walkthroughCycle = 10200;
 
 const initialFrame: DemoFrame = {
   role: "seller", qty: "", price: "", counterparty: "", hours: 24,
@@ -145,48 +148,40 @@ function WorkbenchSettlement({ frame, amounts }: { frame: DemoFrame; amounts: Re
 
 function TradeWalkthrough() {
   const stage = useRef<HTMLDivElement>(null);
+  const inView = useInView(stage, { amount: 0.25 });
   const reduceMotion = useReducedMotion();
-  const [run, setRun] = useState(0);
   const [frame, setFrame] = useState(initialFrame);
-  const start = useCallback(() => {
-    setFrame(initialFrame);
-    setRun((previous) => previous + 1);
-  }, []);
 
   useEffect(() => {
-    const surface = stage.current;
-    if (!surface || run) return;
-    const threshold = Math.min(0.7, (window.innerHeight * 0.8) / surface.offsetHeight);
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < threshold) return;
-      observer.disconnect();
-      start();
-    }, { threshold });
-    observer.observe(surface);
-    return () => observer.disconnect();
-  }, [run, start]);
-
-  useEffect(() => {
-    if (!run) return;
+    if (!inView) return;
     let slider: ReturnType<typeof animate> | undefined;
-    const timers = walkthrough.map(([delay, changes]) => window.setTimeout(() => {
-      setFrame((current) => ({ ...current, ...changes }));
-      if (changes.target !== "deadline") return;
-      if (reduceMotion) {
-        setFrame((current) => ({ ...current, hours: exampleHours }));
-        return;
-      }
-      slider = animate(initialFrame.hours, exampleHours, {
-        duration: 0.55,
-        ease: [0.23, 1, 0.32, 1],
-        onUpdate: (hours) => setFrame((current) => ({ ...current, hours })),
-      });
-    }, delay));
+    let timers: number[] = [];
+
+    function play() {
+      slider?.stop();
+      setFrame(initialFrame);
+      timers = walkthrough.map(([delay, changes]) => window.setTimeout(() => {
+        setFrame((current) => ({ ...current, ...changes }));
+        if (changes.target !== "deadline") return;
+        if (reduceMotion) {
+          setFrame((current) => ({ ...current, hours: exampleHours }));
+          return;
+        }
+        slider = animate(initialFrame.hours, exampleHours, {
+          duration: 0.55,
+          ease: [0.23, 1, 0.32, 1],
+          onUpdate: (hours) => setFrame((current) => ({ ...current, hours })),
+        });
+      }, delay));
+      timers.push(window.setTimeout(play, walkthroughCycle));
+    }
+
+    play();
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
       slider?.stop();
     };
-  }, [run, reduceMotion]);
+  }, [inView, reduceMotion]);
 
   const amounts = readTradeAmounts(frame.qty, frame.price);
   const setInert = useCallback((content: HTMLDivElement | null) => {
@@ -203,17 +198,9 @@ function TradeWalkthrough() {
         <div className="workbench-tabs" aria-hidden="true">
           <span>Overview</span><strong>New trade</strong><span>Activity</span>
         </div>
-        <button type="button" onClick={start} disabled={run === 0}>
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65">
-            <path d="M3.5 8.5a6.65 6.65 0 1 1 .9 5.3M3.5 4v4.5H8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Replay
-        </button>
       </div>
-      <p className="sr-only" aria-live="polite">
-        {frame.reviewing
-          ? `Review before signing. Buy ${landingExample.quantity} ${landingExample.bond} bonds for ${landingExample.total} ${landingExample.currency} with a ${exampleHours}-hour deadline.`
-          : "Example showing how to set the terms of a bond trade and review the proposal."}
+      <p className="sr-only">
+        Example showing how to propose buying {landingExample.quantity} {landingExample.bond} bonds for {landingExample.total} {landingExample.currency} with a {exampleHours}-hour deadline.
       </p>
       <div className="workbench-grid">
         <WorkbenchInstruments />
@@ -250,6 +237,32 @@ function TradeWalkthrough() {
 
 export function Landing() {
   const reduceMotion = useReducedMotion();
+  const scroller = useRef<Lenis>();
+
+  useEffect(() => {
+    const lenis = new Lenis({ autoRaf: true, autoToggle: true, lerp: 0.07 });
+    scroller.current = lenis;
+    return () => {
+      lenis.destroy();
+      scroller.current = undefined;
+    };
+  }, []);
+
+  function showExampleTrade() {
+    const workbench = document.getElementById("workbench");
+    if (!workbench) return;
+    if (scroller.current) {
+      const offset = (workbench.getBoundingClientRect().height - window.innerHeight) / 2;
+      scroller.current.scrollTo(workbench, {
+        offset,
+        duration: 1.05,
+        easing: (progress) => (1 - Math.cos(Math.PI * progress)) / 2,
+      });
+    } else {
+      workbench.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }
+  }
+
   return (
     <>
       <section className="landing-hero" aria-labelledby="landing-heading">
@@ -259,9 +272,7 @@ export function Landing() {
             <p className="landing-lead">Set a price for a digital bond trade and agree on it with your counterparty. Try the full workflow on testnet.</p>
             <div className="landing-cta">
               <a className="button primary" href="#/overview">Get started <span aria-hidden="true">↗</span></a>
-              <button className="ghost" type="button" onClick={() => document.getElementById("workbench")?.scrollIntoView({
-                behavior: reduceMotion ? "auto" : "smooth", block: "center",
-              })}>See example trade <span aria-hidden="true">↓</span></button>
+              <button className="ghost" type="button" onClick={showExampleTrade}>See example trade <span aria-hidden="true">↓</span></button>
             </div>
           </div>
           <TradeWalkthrough />

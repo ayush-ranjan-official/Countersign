@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { addrUrl, DEPLOYMENT } from "../lib/config";
 import { mountFooterScene } from "./landingFooterScene.js";
 import "./landing-footer.css";
@@ -8,10 +8,9 @@ const source = "https://github.com/ayush-ranjan-official/Countersign";
 export function LandingFooter() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [phase, setPhase] = useState("CLEARING · T+0 ATOMIC");
 
   useEffect(() => {
-    if (stage.current && canvas.current) return mountFooterScene(stage.current, canvas.current, setPhase);
+    if (stage.current && canvas.current) return mountFooterScene(stage.current, canvas.current);
   }, []);
 
   return (
@@ -25,16 +24,10 @@ export function LandingFooter() {
       </div>
       <div className="landing-footer-bar">
         <div className="landing-footer-inner">
-          <div className="landing-footer-identity">
-            <a className="landing-footer-brand" href="#/">
-              <span className="wordmark-symbol" aria-hidden="true" />
-              Countersign
-            </a>
-            <span className="landing-footer-phase">
-              <span className="landing-footer-dot" aria-hidden="true" />
-              {phase}
-            </span>
-          </div>
+          <a className="landing-footer-brand" href="#/">
+            <span className="wordmark-symbol" aria-hidden="true" />
+            Countersign
+          </a>
           <nav className="landing-footer-nav" aria-label="Footer navigation">
             <a href="#/overview">Overview</a>
             <a href="#/new">New trade</a>

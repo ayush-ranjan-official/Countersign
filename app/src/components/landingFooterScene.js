@@ -1,5 +1,5 @@
 // Panoramic settlement artwork adapted from the supplied footer.
-export function mountFooterScene(stageEl, canvas, onPhaseChange) {
+export function mountFooterScene(stageEl, canvas) {
   const COS30 = Math.cos(Math.PI / 6); // 0.86602540378
   const SIN30 = 0.5;
 
@@ -1087,7 +1087,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
     let lockAmt = 0;
     let diamondGlow = 0.4;
     let arrivalGlow = 0;
-    let phaseLabel = 'CLEARING · T+0 ATOMIC';
 
     if (u < 0.08) {
       // 1. Dispatch from Left Vault gantry & Right Treasury
@@ -1100,7 +1099,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       payAlpha = clamp(t * 1.4, 0, 1);
       bondAccent = 0.45 * t;
       payAccent = 0.45 * t;
-      phaseLabel = 'DISPATCH · VAULT & TREASURY';
     } else if (u < 0.36) {
       // 2. Transit In & Arched Gate Scan
       const t = easeInOutCubic((u - 0.08) / 0.28);
@@ -1113,7 +1111,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       bondAccent = 0.35 + gateScan * 0.65;
       payAccent = 0.35 + gateScan * 0.65;
       diamondGlow = 0.42 + gateScan * 0.3;
-      phaseLabel = gateScan > 0.2 ? 'GATE SCAN · VERIFYING ASSETS' : 'IN TRANSIT · PARALLEL RAILS';
     } else if (u < 0.62) {
       // 3. Atomic Lock & Synchronized Swap inside Central Escrow Core
       const local = (u - 0.36) / 0.26;
@@ -1137,7 +1134,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       bondAccent = 0.85 + lockAmt * 0.15;
       payAccent = 0.85 + lockAmt * 0.15;
       diamondGlow = 0.55 + lockAmt * 0.45;
-      phaseLabel = 'ATOMIC LOCK · DvP SWAP';
     } else if (u < 0.90) {
       // 4. Finality Transit Out & Receipt Stack Ignition
       const t = easeInOutCubic((u - 0.62) / 0.28);
@@ -1155,7 +1151,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       if (t > 0.82) {
         arrivalGlow = smoothstep(0.82, 1.0, t);
       }
-      phaseLabel = t > 0.8 ? 'SETTLED · RECEIPT ISSUED' : 'FINALITY · DELIVERING ASSETS';
     } else {
       // 5. Smooth settle & cycle reset
       const t = (u - 0.90) / 0.10;
@@ -1166,7 +1161,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       bondAccent = 0.8;
       payAccent = 0.8;
       arrivalGlow = 1 - t;
-      phaseLabel = 'SETTLED · RECEIPT ISSUED';
     }
 
     return {
@@ -1181,14 +1175,11 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       gateScan,
       lockAmt,
       diamondGlow,
-      arrivalGlow,
-      phaseLabel
+      arrivalGlow
     };
   }
 
   // Main 60fps Animation Loop
-  let lastLabel = '';
-
   function animate(now) {
     frameId = 0;
     const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
@@ -1276,12 +1267,6 @@ export function mountFooterScene(stageEl, canvas, onPhaseChange) {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
       pt.z += pt.vz * dt;
-    }
-
-    const displayLabel = prefersReducedMotion ? 'CLEARING · T+0 ATOMIC' : kin.phaseLabel;
-    if (displayLabel !== lastLabel) {
-      lastLabel = displayLabel;
-      onPhaseChange(displayLabel);
     }
 
     // --- RENDER PIPELINE ---

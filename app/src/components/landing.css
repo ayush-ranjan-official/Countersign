@@ -126,23 +126,6 @@
 .workbench-tabs > * { padding: .2rem .55rem; border-radius: .375rem; }
 .workbench-tabs strong { color: var(--hero-ink); background: #fff; box-shadow: 0 1px 2px rgb(20 27 23 / .1); }
 
-.trade-demo-actions button {
-  display: inline-flex;
-  min-height: 2.125rem;
-  margin-inline-start: auto;
-  align-items: center;
-  gap: .35rem;
-  padding: .25rem .6rem;
-  border: 1px solid var(--hero-line);
-  border-radius: .5rem;
-  background: #fff;
-  font-size: .75rem;
-  font-weight: 600;
-  transition: background-color 140ms var(--feedback), transform 120ms var(--feedback);
-}
-
-.trade-demo-actions button svg { width: 1rem; height: 1rem; }
-
 .workbench-grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 5.25fr) minmax(0, 3.75fr);
@@ -344,12 +327,7 @@
   .landing-intro h1 { font-size: clamp(2rem, 8.8vw, 3.25rem); }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .trade-demo-actions button:hover:not(:disabled) { background: #edf5f0; }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .trade-demo-actions button:active:not(:disabled),
   .trade-demo-surface :is(
     [data-demo-press][data-demo-focus="buyer"] [data-demo-target="buyer"],
     [data-demo-press][data-demo-focus="advanced"] [data-demo-target="advanced"],
@@ -358,7 +336,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trade-demo-actions button,
   .trade-demo-surface [data-demo-target],
   .trade-demo-surface .trade-side::before { transition: none; }
 }

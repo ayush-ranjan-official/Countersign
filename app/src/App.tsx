@@ -4,6 +4,7 @@ import { DEPLOYMENT } from "./lib/config";
 import { decodeTerms } from "./lib/terms";
 import { Landing } from "./components/Landing";
 import { LandingFooter } from "./components/LandingFooter";
+import { MobileNavigation, NavigationLinks } from "./components/MobileNavigation";
 import { Readiness } from "./components/Readiness";
 import { NewTrade } from "./components/NewTrade";
 import { TradeView, type TradeRoute } from "./components/TradeView";
@@ -59,19 +60,18 @@ export function App() {
         document.getElementById("workspace")?.focus();
       }}>Skip to content</a>
       <header className="top">
-        <a className="brand" href="#/">
+        <a className="brand" href="#/" aria-label="Countersign">
           <span className="wordmark-symbol" aria-hidden="true" />
-          Countersign
+          <span className="brand-name">Countersign</span>
         </a>
-        <nav aria-label="Main navigation">
-          {nav.map(([key, href, label]) => (
-            <a key={key} href={href} aria-current={r.page === key ? "page" : undefined}>{label}</a>
-          ))}
+        <nav className="desktop-navigation" aria-label="Main navigation">
+          <NavigationLinks links={nav} page={r.page} />
         </nav>
         <div className="wallet-bar">
           <WalletMenu />
           <NativeWalletConnect />
         </div>
+        <MobileNavigation links={nav} page={r.page} />
       </header>
       <main id="workspace" className="min-w-0" tabIndex={-1}>
         {r.page === "landing" && <Landing />}

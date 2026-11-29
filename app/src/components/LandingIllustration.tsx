@@ -29,7 +29,6 @@ function mountArtwork(canvas: HTMLCanvasElement, kind: IllustrationKind) {
   let options: ArtworkOptions = { active: false, inView: false, reduceMotion: true, stage: "approvals" };
   let frameId = 0;
   let lastFrame = 0;
-  let stageTransitionUntil = 0;
   let cycleTime = 0;
 
   function schedule() {
@@ -52,16 +51,11 @@ function mountArtwork(canvas: HTMLCanvasElement, kind: IllustrationKind) {
 
     const animate = options.inView;
     const dt = animate ? Math.min((now - (lastFrame || now - 16)) / 1000, 0.05) : 0;
-    const looping = animate && !options.reduceMotion;
-    if (looping) {
-      cycleTime += dt;
-      animation.phase += dt;
-    }
+    if (animate) cycleTime += options.reduceMotion ? dt / 1.5 : dt;
+    if (animate && !options.reduceMotion) animation.phase += dt;
     // A cosine cycle eases to a stop at both ends before reversing.
     const progress = (1 - Math.cos(2 * Math.PI * cycleTime / cycleSeconds[kind])) / 2;
-    const target = looping
-      ? progress + (options.active ? 0.15 * (1 - progress) : 0)
-      : Number(options.inView);
+    const target = animate ? progress + (options.active && !options.reduceMotion ? 0.15 * (1 - progress) : 0) : 0;
     animation.p = animate ? damp(animation.p, target, options.reduceMotion ? 6 : 8, dt) : target;
     if (Math.abs(animation.p - target) < 0.001) animation.p = target;
 
@@ -69,7 +63,7 @@ function mountArtwork(canvas: HTMLCanvasElement, kind: IllustrationKind) {
     ctx.clearRect(0, 0, width, height);
     scene.render(new IsoCanvas(ctx, width, height, kind === "escrow"), animation, dt);
 
-    if (animate && (looping || animation.p !== target || now < stageTransitionUntil)) {
+    if (animate) {
       lastFrame = now;
       schedule();
     } else {
@@ -84,10 +78,6 @@ function mountArtwork(canvas: HTMLCanvasElement, kind: IllustrationKind) {
 
   return {
     update(next: ArtworkOptions) {
-      if (next.inView && next.stage !== options.stage) {
-        stageTransitionUntil = performance.now() + 1100;
-      }
-
       options = next;
       scene.setState?.(next.stage, !next.inView);
       schedule();

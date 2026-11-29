@@ -3,6 +3,7 @@ import { WalletMenu } from "./components/WalletMenu";
 import { DEPLOYMENT } from "./lib/config";
 import { decodeTerms } from "./lib/terms";
 import { Landing } from "./components/Landing";
+import { LandingFooter } from "./components/LandingFooter";
 import { Readiness } from "./components/Readiness";
 import { NewTrade } from "./components/NewTrade";
 import { TradeView, type TradeRoute } from "./components/TradeView";
@@ -80,12 +81,14 @@ export function App() {
         {r.page === "trade" && <TradeView key={hash} {...r.trade} />}
         {r.page === "error" && <p className="status bad">Bad trade link: {r.error}</p>}
       </main>
-      <footer className="site-footer">
-        <span>QoreChain Diana <span aria-hidden="true">·</span> Testnet assets only</span>
-        <span>Contract <Addr a={DEPLOYMENT.countersign} /> <span aria-hidden="true">·</span>{" "}
-          <a href="https://github.com/ayush-ranjan-official/Countersign" target="_blank" rel="noreferrer">Source</a>
-        </span>
-      </footer>
+      {r.page === "landing" ? <LandingFooter /> : (
+        <footer className="site-footer">
+          <span>QoreChain Diana <span aria-hidden="true">·</span> Testnet assets only</span>
+          <span>Contract <Addr a={DEPLOYMENT.countersign} /> <span aria-hidden="true">·</span>{" "}
+            <a href="https://github.com/ayush-ranjan-official/Countersign" target="_blank" rel="noreferrer">Source</a>
+          </span>
+        </footer>
+      )}
     </div>
   );
 }

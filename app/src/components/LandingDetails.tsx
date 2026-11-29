@@ -24,49 +24,48 @@ const states = [
 export function LandingDetails() {
   const [selected, setSelected] = useState<(typeof states)[number]>(states[0]);
   const [manual, setManual] = useState(false);
-  const [playback, setPlayback] = useState(0);
   const exhibit = useRef<HTMLElement>(null);
-  const completedPlayback = useRef<number | null>(null);
+  const playedReducedMotionSequence = useRef(false);
   const inView = useInView(exhibit, { amount: .65 });
-  const reducedMotion = useReducedMotion();
-  const motionEnabled = reducedMotion === false || playback > 0;
+  const reduceMotion = useReducedMotion() === true;
 
   useEffect(() => {
-    if (!inView || !motionEnabled || manual || completedPlayback.current === playback) return;
-    setSelected(states[0]);
-    const deposit = window.setTimeout(() => setSelected(states[1]), 2400);
-    const settle = window.setTimeout(() => {
-      setSelected(states[2]);
-      completedPlayback.current = playback;
-    }, 5400);
+    if (!inView || manual || (reduceMotion && playedReducedMotionSequence.current)) return;
+    let restart: number | undefined;
+    let deposit: number;
+    let settle: number;
+
+    function playCycle() {
+      setSelected(states[0]);
+      deposit = window.setTimeout(() => setSelected(states[1]), 2400);
+      settle = window.setTimeout(() => {
+        setSelected(states[2]);
+        if (reduceMotion) playedReducedMotionSequence.current = true;
+      }, 5400);
+      if (!reduceMotion) restart = window.setTimeout(playCycle, 8400);
+    }
+
+    playCycle();
     return () => {
       window.clearTimeout(deposit);
       window.clearTimeout(settle);
+      window.clearTimeout(restart);
     };
-  }, [inView, motionEnabled, manual, playback]);
-
-  function playIllustrations() {
-    setSelected(states[0]);
-    setManual(false);
-    setPlayback(previous => previous + 1);
-  }
+  }, [inView, manual, reduceMotion]);
 
   return (
-    <div className="landing-details" data-motion={motionEnabled ? "on" : undefined}>
+    <div className="landing-details" data-motion={reduceMotion ? undefined : "on"}>
       <section className="detail-section detail-assets" aria-labelledby="detail-assets-title">
         <div className="detail-lead">
           <h2 id="detail-assets-title">Bonds and payment move together.</h2>{" "}
           <p>Delivery versus payment means the seller gets paid when the buyer receives the bonds. Both transfers succeed or neither does.</p>
         </div>
         <figure className="detail-exchange">
-          <LandingIllustration key={playback} kind="exchange" />
+          <LandingIllustration reduceMotion={reduceMotion} kind="exchange" />
           <figcaption>
             <span>Seller receives <strong>{payment}</strong></span>
             <span>Buyer receives <strong>{bonds}</strong></span>
           </figcaption>
-          <button className="detail-animation-play" type="button" onClick={playIllustrations}>
-            {motionEnabled ? "Replay illustrations" : "Play illustrations"}
-          </button>
         </figure>
       </section>
 
@@ -77,7 +76,7 @@ export function LandingDetails() {
         </header>
         <ol className="detail-steps">
           {steps.map((step) => <li key={step.visual}>
-            <LandingIllustration key={playback} kind={step.visual} />
+            <LandingIllustration reduceMotion={reduceMotion} kind={step.visual} />
             <h3>{step.title}</h3>
             <p>{step.detail}</p>
           </li>)}
@@ -94,15 +93,12 @@ export function LandingDetails() {
             <div>
               <h2 id="detail-architecture-title">One trade.<br />Both sides settle.</h2>
               <p>Follow a bond trade from approval to payout. The contract checks both signatures and deposits before releasing either asset.</p>
-              <button className="settlement-replay" type="button" onClick={playIllustrations}>
-                {motionEnabled ? "Replay settlement" : "Play settlement"} <span aria-hidden="true">↻</span>
-              </button>
             </div>
           </div>
           <div className="settlement-feature-visual">
             <figure className="settlement-scene" ref={exhibit}>
               <div className="settlement-monitor" data-scanning={inView ? "true" : undefined}>
-                <LandingIllustration key={playback} kind="escrow" state={selected.id} />
+                <LandingIllustration reduceMotion={reduceMotion} kind="escrow" state={selected.id} />
                 <span className="settlement-monitor-label">{selected.headline}</span>
                 <div className="settlement-scan" aria-hidden="true">
                   <span /><span /><span />
@@ -132,7 +128,7 @@ export function LandingDetails() {
           <p>See what both parties received in a completed trade on the QoreChain Diana testnet.</p>
         </header>
         <div className="detail-proof-layout">
-          <LandingIllustration key={playback} kind="seal" />
+          <LandingIllustration reduceMotion={reduceMotion} kind="seal" />
           <div className="detail-receipt">
             <dl>
               <div><dt>Buyer received</dt><dd>{bonds}</dd></div>
@@ -147,7 +143,7 @@ export function LandingDetails() {
       </section>
 
       <section className="detail-section detail-final" aria-labelledby="detail-final-title">
-        <LandingIllustration key={playback} kind="next" />
+        <LandingIllustration reduceMotion={reduceMotion} kind="next" />
         <h2 id="detail-final-title">Try your first bond trade.</h2>
         <p>Use the setup checklist to connect QoreX, prepare test assets, and open a trade.</p>
         <a className="detail-start" href="#/overview">Get started on testnet <span aria-hidden="true">↗</span></a>

@@ -17,7 +17,7 @@
     url("../assets/overview-wash.png") center / cover;
 }
 
-.app[data-page="landing"] > :is(.top, .site-footer) {
+.app[data-page="landing"] > .top {
   width: calc(min(100%, 82rem) - 2 * var(--app-gutter));
   margin-inline: auto;
 }

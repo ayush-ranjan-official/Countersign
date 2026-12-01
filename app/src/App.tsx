@@ -9,7 +9,7 @@ import { Readiness } from "./components/Readiness";
 import { NewTrade } from "./components/NewTrade";
 import { TradeView, type TradeRoute } from "./components/TradeView";
 import { Blotter } from "./components/Blotter";
-import { Addr, NativeWalletConnect } from "./components/ui";
+import { Addr } from "./components/ui";
 import type { Hex } from "viem";
 
 function useHash() {
@@ -48,7 +48,7 @@ export function App() {
     window.scrollTo(0, 0);
   }, [r.page]);
   const nav = [
-    ["ready", "#/overview", "Overview"],
+    ["ready", "#/overview", "Home"],
     ["new", "#/new", "New trade"],
     ["blotter", "#/blotter", "Activity"],
   ] as const;
@@ -69,7 +69,6 @@ export function App() {
         </nav>
         <div className="wallet-bar">
           <WalletMenu />
-          <NativeWalletConnect />
         </div>
         <MobileNavigation links={nav} page={r.page} />
       </header>

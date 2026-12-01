@@ -196,7 +196,7 @@ function TradeWalkthrough() {
           <strong>Countersign</strong>
         </div>
         <div className="workbench-tabs" aria-hidden="true">
-          <span>Overview</span><strong>New trade</strong><span>Activity</span>
+          <span>Home</span><strong>New trade</strong><span>Activity</span>
         </div>
       </div>
       <p className="sr-only">

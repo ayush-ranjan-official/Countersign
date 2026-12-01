@@ -115,7 +115,7 @@ export function Readiness({ tradeSetup }: { tradeSetup?: { side: Side; amount: b
   const setupPanel = (
     <section className={tradeSetup ? "trade-readiness" : "panel readiness-panel"} aria-labelledby="readiness-heading">
         <header className="readiness-header">
-          <h2 id="readiness-heading">{tradeSetup ? "Prepare your " + tradeSetup.side + " wallet" : "Get ready to trade"}</h2>
+          <h2 id="readiness-heading">{tradeSetup ? "Prepare your " + tradeSetup.side + " wallet" : "Wallet setup"}</h2>
           {tradeSetup && <span className="setup-count">{steps.filter(Boolean).length} of {steps.length} ready</span>}
         </header>
         <ul className="setup-list">
@@ -265,9 +265,13 @@ export function Readiness({ tradeSetup }: { tradeSetup?: { side: Side; amount: b
       <section className="overview-intro">
         <h1>Settle a bond trade on your terms.</h1>
         <p className="intro-description">Agree the deal, lock both sides, and exchange bonds for payment in one transaction.</p>
+        <ol className="home-steps" aria-label="How to use Countersign">
+          <li><strong>Set up your wallet</strong><span>Connect QoreX and prepare your test assets.</span></li>
+          <li><strong>Create or review a trade</strong><span>Enter the terms and share them with the other party.</span></li>
+          <li><strong>Approve and settle</strong><span>Both parties approve, then exchange bonds for payment.</span></li>
+        </ol>
       </section>
       <ReadinessCoin />
-      {setupPanel}
     </div>
   );
 }

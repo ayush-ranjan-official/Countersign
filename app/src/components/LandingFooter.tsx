@@ -29,7 +29,7 @@ export function LandingFooter() {
             Countersign
           </a>
           <nav className="landing-footer-nav" aria-label="Footer navigation">
-            <a href="#/overview">Overview</a>
+            <a href="#/overview">Home</a>
             <a href="#/new">New trade</a>
             <a href="#/blotter">Activity</a>
             <a href={`${source}#readme`} target="_blank" rel="noreferrer">Docs</a>

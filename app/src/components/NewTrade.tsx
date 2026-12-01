@@ -115,6 +115,7 @@ export function NewTrade({ initialSide }: { initialSide: "buyer" | "seller" }) {
 
   return (
     <div className="workspace new-trade-workspace">
+      <p className="trade-reminder">Use your QoreX Ethereum account (coin 60). Activate it by sending 0.01 QOR to your own address.</p>
       <Card title={reviewing ? "Review before signing" : "Trade terms"}>
         {!reviewing ? (
           <TradeTermsForm

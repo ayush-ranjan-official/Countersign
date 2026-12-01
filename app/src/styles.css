@@ -81,12 +81,12 @@ button:disabled { cursor: not-allowed; }
 
 .overview-grid {
   @apply grid min-w-0 gap-3 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-x-9 lg:gap-y-5;
-  grid-template-areas: "intro" "coin" "setup";
+  grid-template-areas: "intro" "coin";
 }
 @media (width >= 64rem) {
   .overview-grid {
-    grid-template-areas: "intro setup" "coin setup";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "intro coin";
+    align-items: center;
   }
 }
 .overview-intro {
@@ -304,7 +304,7 @@ button.link, .text-link, .addr { @apply text-accent underline decoration-[#afc2a
 .blotter .wide-col { @apply hidden md:table-cell; }
 
 .overview-coin {
-  @apply flex min-w-0 flex-col items-center justify-center self-center pb-1 lg:self-start;
+  @apply flex min-w-0 flex-col items-center justify-center self-center pb-1;
   grid-area: coin;
 }
 .coin-stage {
@@ -342,3 +342,10 @@ button.link, .text-link, .addr { @apply text-accent underline decoration-[#afc2a
 .wallet-popover > button { @apply justify-start; }
 .wallet-popover [aria-current="true"] { @apply border-accent bg-[#e6ecdf]; }
 .wallet-popover .status { overflow-wrap: anywhere; }
+
+.home-steps { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1.1rem; counter-reset: home-step; }
+.home-steps li { counter-increment: home-step; display: grid; grid-template-columns: 2rem 1fr; column-gap: .75rem; }
+.home-steps li::before { content: counter(home-step); grid-row: span 2; display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #a7c2a9; border-radius: 50%; font-size: .8rem; font-weight: 700; }
+.home-steps strong { font-size: .95rem; }
+.home-steps span { color: #51665a; font-size: .875rem; line-height: 1.5; }
+.trade-reminder { margin: 0 0 1rem; padding: .7rem 1rem; border: 1px solid #cbdccf; border-radius: .75rem; background: #f2f8f2; color: #405c49; font-size: .8rem; line-height: 1.5; }

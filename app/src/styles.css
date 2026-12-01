@@ -84,7 +84,9 @@ button:disabled { cursor: not-allowed; }
   grid-template-areas: "intro" "coin";
 }
 @media (width >= 64rem) {
+  .app[data-page="ready"] > main { display: flex; }
   .overview-grid {
+    flex: 1;
     grid-template-areas: "intro coin";
     align-items: center;
   }

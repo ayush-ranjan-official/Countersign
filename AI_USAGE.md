@@ -358,3 +358,14 @@ Commits written with the AI carry a `Co-Authored-By: Claude` trailer.
   - `Icon` was used in a module-level constant before its declaration, and `node:url` has no types in the app. Both were caught by `tsc`: the icons moved up, and the build inputs became root-relative paths.
   - Two layout issues showed up in screenshots: the escrow art was too small, and the live URL wrapped. Both were fixed and re-checked with an overflow scan. Early "animation" screenshots were misleading because the waits ran in parallel with the captures, so they were re-taken one at a time.
 - **MCP / tools used:** Playwright (screenshots, overflow scan, key navigation at 1920×1080 and 1280×720), WebSearch, forge, pnpm.
+
+### T13: Teammate's trade stuck on "Settlement is paused" (2 Dec 2026)
+- **Asked:** Write a message for a teammate whose trade page showed "Settlement is paused", with the settlement check `NavStale`.
+- **AI did:**
+  - Read the on-chain state for trade `0xda6eec…1ba72b`: both affirmations in, both legs locked. The NAV was 10 fUSD/bond, but it was posted ≈19 h earlier, and `maxNavAge` is 2 h. The trade deadline was still ≈11.7 h away.
+  - Found the cause in `gh run list`: the "hourly" `nav-poster` schedule had run only every 6–9 h since 27 Nov. The last run was 1 Dec 19:21 UTC.
+  - Ran the workflow by hand: run 46905148766, NAV tx `0xe27d8d27ca16e92d73badcce1f12642de8c89b3aee1bfd0bd29b3cc6a659b7bd`, fresh until 16:40 UTC.
+  - Simulated `settle` for the trade: it passed.
+  - Corrected the cadence claim in CLAUDE.md §4.
+- **AI mistakes and how they were caught:** the first dispatch returned HTTP 403, because the `gh` CLI's active account is not the repo owner. It was retried with the owner's token for that one command only, and the global `gh` login was left unchanged.
+- **MCP / tools used:** cast (`getTrade`, `latestNav`, `settle` simulation, log scan), gh (runs, workflow dispatch, logs).

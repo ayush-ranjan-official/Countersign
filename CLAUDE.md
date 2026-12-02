@@ -171,7 +171,7 @@ Anyone with QoreX must be able to use the hosted app end to end, with no address
 **Decisions for the final deploy (builder, 27 Nov):**
 - **Officer:** the builder's QoreX wallet `qor1jk6gk3lxdv45s66hmyszl55yuavmfqpq692s4n` = `0x95B48b47e66b2B486b57D9202fd284E759b48020`. It is coin 118, so it signs in the app and anyone relays the approval.
 - **NAV:** a GitHub Actions cron (free for public repos) signs and posts hourly with a **dedicated ATTESTOR throwaway key**, held in GitHub Secrets and never the ISSUER key. Final `maxNavAge = 2 h`, to absorb scheduler delays.
-- **Hosting:** decided later. The app works on any static host, and degrades gracefully without the REST proxy.
+- **Hosting (done 2 Dec):** Vercel, https://countersign-seven-kappa.vercel.app (project `countersign`, Root Directory `app`, Node 24.x). It auto-deploys from `main` when `app/` changes. `app/vercel.json` proxies only `/lcd-testnet/cosmos/bank/v1beta1/*` to the REST API and sets anti-framing headers. Details: `docs/DEVELOPING.md` §4b.
 
 **NICE (only if time is left)**
 - **N1** Counterparty by @handle (`@qorechain/handles`).

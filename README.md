@@ -8,6 +8,8 @@ A tokenized bond and test dollars (fUSD) swap in one transaction, or not at all.
 
 QoreChain Developer Fest, "Build Before Q-Day" (#BuildBeforeQDay), category **Post-Quantum dApp**.
 
+**Live app (testnet):** https://countersign-seven-kappa.vercel.app. Open it in a browser with QoreX on testnet. You need an Ethereum (coin 60) QoreX account to send transactions. The app is hosted on Vercel and redeploys from `main` whenever `app/` changes (see [docs/DEVELOPING.md §4b](docs/DEVELOPING.md#4b-hosting-vercel)).
+
 > **Status: work in progress.** Contracts, tests, scripts and the web app are being built now. Every address and transaction hash will be listed in [docs/DEMO.md](docs/DEMO.md) as soon as it exists on chain.
 
 ## Honesty notes
@@ -43,7 +45,7 @@ pnpm --dir app install --frozen-lockfile
 pnpm --dir app dev
 ```
 
-If you already cloned the repo, run `git submodule update --init --recursive` from its root before building. Keep the dev server running and open [Countersign](http://localhost:5173/) in the browser with QoreX.
+If you already cloned the repo, run `git submodule update --init --recursive` from its root before building. Keep the dev server running and open [Countersign](http://localhost:5173/) in the browser with QoreX. You can also use the [hosted app](https://countersign-seven-kappa.vercel.app) for every browser step: it runs against the same shared deployment. You still need the terminal steps for the script buyer.
 
 ### 2. Connect an Ethereum-style QoreX account
 

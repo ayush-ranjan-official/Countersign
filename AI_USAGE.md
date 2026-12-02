@@ -321,3 +321,22 @@ Commits written with the AI carry a `Co-Authored-By: Claude` trailer.
 - **Asked:** Correct New Trade’s connection warning and open the connect, network, and account menus below their navbar buttons.
 - **Codex:** Used the existing Wagmi connectors and actions in anchored menus, and distinguished disconnected, wrong-network, and unverified QoreX accounts in New Trade.
 - **Verified:** Exercised the picker placement, Escape, network switching, explicit verification, and disconnect in isolated Brave with a simulated QoreX provider.
+
+### T11: Hosting on Vercel (2 Dec 2026)
+- **Asked:** Deploy the web app on Vercel.
+- **AI did:**
+  - Checked that `pnpm build` passes from a clean `pnpm install --frozen-lockfile`. The local `node_modules` was stale after the teammates' redesign; installing strictly from the lockfile, as Vercel does, fixed it.
+  - Wrote `app/vercel.json`:
+    - Vite build from the lockfile
+    - a same-origin rewrite for the single REST route the app reads (bank balances), because the testnet REST API sends no CORS headers
+    - `X-Frame-Options: DENY` + `frame-ancestors 'none'` against clickjacking of signing buttons
+    - `nosniff`
+    - immutable caching for hashed assets
+  - Added `.vercelignore` at the root (allowlist: only `app/`) and in `app/`, so a manual CLI upload can never include `contracts/.env`, keys or `refs/`.
+  - Created the Vercel project `countersign` with the CLI the builder was already logged into. Set Root Directory `app`, Node 24.x, and an Ignore Command so commits that don't touch `app/` don't rebuild.
+  - Production deploys come from GitHub on push to `main`. The CLI linked the repo automatically.
+- **Results:** production deployment `dpl_6PMbi35P6adGxUt2ECC2zXBkC4w4` (commit `d78b967`) at https://countersign-seven-kappa.vercel.app.
+  - Checked live with curl: headers present; proxy returned ISSUER's bank fUSD `100000000`, matching `get_address_info`; other REST paths 404.
+  - Checked live with Playwright: landing renders; Activity read the 5 on-chain trades over the EVM RPC; 0 console errors or warnings.
+- **AI mistakes and how they were caught:** linking from `app/` created the project with Root Directory `.` while also connecting the GitHub repo. Every push would then have built from the repo root, which has no `package.json`. Caught by `vercel project inspect` before the first push, and fixed with `vercel project update --root-directory app`.
+- **MCP / tools used:** Vercel CLI 68.2 (`npx vercel`), qorechain MCP `get_address_info`, Playwright, curl.

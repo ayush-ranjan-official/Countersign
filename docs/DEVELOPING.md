@@ -107,6 +107,30 @@ To test alone:
 2. Run `pnpm counterparty 0x<tradeId>` in `contracts/`.
 3. Lock and settle in the app.
 
+## 4b. Hosting (Vercel)
+
+The app is live at **https://countersign-seven-kappa.vercel.app**. It runs against the shared deployment in `app/src/generated/contracts.json`.
+
+- **Deploys are automatic.** Every push to `main` that changes something under `app/` builds a new production deployment. Commits that touch only contracts or docs are skipped (Ignore Command `git diff --quiet HEAD^ HEAD -- .`). Nobody needs to run `vercel deploy`. Vercel builds from GitHub, so it only ever sees committed files.
+- **Project settings** (Vercel project `countersign`, owned by the repo owner's Hobby account):
+  - Root Directory `app`
+  - Node 24.x
+  - framework Vite
+  - install `pnpm install --frozen-lockfile`
+  - build `pnpm build` (typecheck + Vite build)
+  - Settings beyond these live in [`app/vercel.json`](../app/vercel.json).
+- **REST proxy.** The testnet REST API sends no CORS headers, so `app/vercel.json` rewrites `/lcd-testnet/cosmos/bank/v1beta1/*` to `https://api-testnet.qore.host/cosmos/bank/v1beta1/*` (the bank-fUSD balance on **Get ready**). The dev server proxies all of `/lcd-testnet`, but production proxies only that route; other paths return 404. If the app starts reading another REST route, add a matching rewrite to `app/vercel.json` in the same commit. The EVM RPC allows CORS and needs no proxy.
+- **Headers:**
+  - `X-Frame-Options: DENY` plus `frame-ancestors 'none'`, so no other site can frame the signing pages
+  - `nosniff`
+  - immutable caching for the hashed `/assets/*`
+- **Uploads never include secrets.** `.vercelignore` (root and `app/`) keeps env files, `contracts/` and `refs/` out of any manual CLI upload.
+- **Before pushing app changes**, run `pnpm --dir app install --frozen-lockfile && pnpm --dir app build` and commit `app/pnpm-lock.yaml` with any new dependency. Vercel installs strictly from the lockfile, so a missing lockfile entry fails the deploy.
+- **Check a deploy:**
+  - `npx vercel ls countersign` (repo owner)
+  - or the commit's status check on GitHub
+  - A failed build leaves the previous production deployment live.
+
 ## 5. When the shared deployment changes
 
 Whoever redeploys the shared stack runs `pnpm sync-contracts` in `app/` and commits:

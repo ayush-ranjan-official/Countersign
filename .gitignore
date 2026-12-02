@@ -40,3 +40,6 @@ contracts/tickets/
 # a developer's own deployment stack (DEPLOYMENTS_DIR=deployments/local) and the app config generated from it
 contracts/deployments/local/
 app/src/generated/contracts.local.json
+
+# Vercel CLI project link (per machine)
+.vercel/

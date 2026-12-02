@@ -1,0 +1,7 @@
+# Never upload local env files, local build output or a personal deployment stack
+.env
+.env.*
+!.env.example
+node_modules
+dist
+src/generated/contracts.local.json

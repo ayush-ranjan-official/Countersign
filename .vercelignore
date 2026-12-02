@@ -1,0 +1,8 @@
+# Manual `vercel deploy` from the repo root uploads only the web app:
+# never contracts/.env, keys, recovery codes or refs/. (Production normally deploys from GitHub on push to main.)
+/*
+!/app
+/app/.env*
+!/app/.env.example
+/app/node_modules
+/app/dist

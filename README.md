@@ -10,6 +10,8 @@ QoreChain Developer Fest, "Build Before Q-Day" (#BuildBeforeQDay), category **Po
 
 **Live app (testnet):** https://countersign-seven-kappa.vercel.app. Open it in a browser with QoreX on testnet. You need an Ethereum (coin 60) QoreX account to send transactions. The app is hosted on Vercel and redeploys from `main` whenever `app/` changes (see [docs/DEVELOPING.md §4b](docs/DEVELOPING.md#4b-hosting-vercel)).
 
+**Demo video intro:** two slides at [`/intro.html`](https://countersign-seven-kappa.vercel.app/intro.html), with the narration in [docs/video/INTRO_SCRIPT.md](docs/video/INTRO_SCRIPT.md).
+
 > **Status: work in progress.** Contracts, tests, scripts and the web app are being built now. Every address and transaction hash will be listed in [docs/DEMO.md](docs/DEMO.md) as soon as it exists on chain.
 
 ## Honesty notes

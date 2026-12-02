@@ -57,4 +57,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), socialPreview()],
   server: { port: 5173, proxy },
   preview: { proxy },
+  build: {
+    rollupOptions: {
+      // The app, plus the intro slides for the demo video (/intro.html, see docs/video/INTRO_SCRIPT.md).
+      input: {
+        main: "index.html",
+        intro: "intro.html",
+      },
+    },
+  },
 });

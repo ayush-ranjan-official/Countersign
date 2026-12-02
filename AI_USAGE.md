@@ -340,3 +340,21 @@ Commits written with the AI carry a `Co-Authored-By: Claude` trailer.
   - Checked live with Playwright: landing renders; Activity read the 5 on-chain trades over the EVM RPC; 0 console errors or warnings.
 - **AI mistakes and how they were caught:** linking from `app/` created the project with Root Directory `.` while also connecting the GitHub repo. Every push would then have built from the repo root, which has no `package.json`. Caught by `vercel project inspect` before the first push, and fixed with `vercel project update --root-directory app`.
 - **MCP / tools used:** Vercel CLI 68.2 (`npx vercel`), qorechain MCP `get_address_info`, Playwright, curl.
+
+### T12: Intro slides and narration for the demo video (2 Dec 2026)
+- **Asked:** One or two intro slides for the start of the demo video, made for the judges. The slides should cover why Countersign exists, why it matters now, how it fits QoreChain, and why it should win. Little text, a creative look matching the Countersign UI, and a narration script for 1–2 minutes.
+- **AI did:**
+  - Studied the live app (Playwright) and its source to reuse the real design language: the `styles.css` tokens, the landing hero type (Inter 700, two-tone headline), Instrument Serif figures, the frosted header, badge colours and the dark settlement panel.
+  - Built the slides as a second Vite page, `app/intro.html` + `app/src/intro/`, so they import the app's own fonts, CSS and the animated isometric escrow canvas (`LandingIllustration`, kind `escrow`).
+  - Gave it a fixed 1920×1080 stage scaled to any window, staggered entrances (motion), a typed attack line with a BLOCKED stamp, count-up proof numbers, and keyboard navigation. `?static` renders the final frame for export.
+  - Added the page to `vite.config.ts` build inputs, so it ships at `/intro.html`.
+  - Exported `docs/video/intro-slide-{1,2}.png` (1920×1080) and wrote `docs/video/INTRO_SCRIPT.md`: narration with on-screen cues, word count and timing, optional cuts, pronunciation, recording steps, and a source for every number.
+- **Facts checked:**
+  - `forge test` → 55 passed
+  - attack log → 21 checks, 0 failed
+  - RWA figure updated from $38–39B (CLAUDE.md, Sep–Oct) to "$40B+": late-November 2026 reports of rwa.xyz distributed value were ~$41.5–41.8B (web search)
+  - no audit claim, because Stage 1 has not run
+- **AI mistakes and how they were caught:**
+  - `Icon` was used in a module-level constant before its declaration, and `node:url` has no types in the app. Both were caught by `tsc`: the icons moved up, and the build inputs became root-relative paths.
+  - Two layout issues showed up in screenshots: the escrow art was too small, and the live URL wrapped. Both were fixed and re-checked with an overflow scan. Early "animation" screenshots were misleading because the waits ran in parallel with the captures, so they were re-taken one at a time.
+- **MCP / tools used:** Playwright (screenshots, overflow scan, key navigation at 1920×1080 and 1280×720), WebSearch, forge, pnpm.
